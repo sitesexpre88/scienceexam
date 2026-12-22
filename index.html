@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CovalentLab | Module 7: Covalent Bonding</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            lab: {
+              slate: '#0f172a',
+              indigo: '#312e81',
+              teal: '#0d9488',
+              amber: '#f59e0b',
+              bg: '#f8fafc',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+    /* Flashcard 3D Flip */
+    .perspective { perspective: 1000px; }
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+    .flashcard-front, .flashcard-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1rem;
+    }
+    .flashcard-back { transform: rotateY(180deg); }
+
+    /* Smooth tab & view fade */
+    .view-section { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popIn 0.22s ease-out; }
+
+    /* Toast notification */
+    #toast-container {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      animation: fadeIn 0.25s ease-out;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- TOP BAR / GAMIFICATION HEADER -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Logo -->
+      <button onclick="switchView('dashboard')" class="flex items-center gap-2.5 group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-400 to-indigo-600 flex items-center justify-center shadow-md group-hover:scale-105 transition">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="3" />
+            <circle cx="5" cy="7" r="2" />
+            <circle cx="19" cy="7" r="2" />
+            <circle cx="12" cy="20" r="2" />
+            <path d="M9.5 10.5L6.5 8.2M14.5 10.5l3-2.3M12 15v3" />
+          </svg>
+        </div>
+        <div class="text-left leading-tight">
+          <div class="font-display font-bold text-base sm:text-lg tracking-tight flex items-center gap-1.5">
+            Covalent<span class="text-teal-400">Lab</span>
+          </div>
+          <div class="text-[11px] text-slate-400 hidden sm:block">Module 7: Covalent Bonding</div>
+        </div>
+      </button>
+
+      <!-- Gamification Stats -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <!-- Daily Streak -->
+        <div class="flex items-center gap-1.5 bg-slate-800/90 border border-amber-500/40 px-2.5 sm:px-3 py-1.5 rounded-xl" title="Daily Study Streak">
+          <span class="text-base sm:text-lg leading-none">🔥</span>
+          <div class="leading-none">
+            <div id="header-streak" class="font-bold text-xs sm:text-sm text-amber-400">0</div>
+            <div class="text-[9px] uppercase tracking-wider text-slate-400 hidden sm:block">Streak</div>
+          </div>
+        </div>
+
+        <!-- XP & Level -->
+        <div class="flex items-center gap-2 bg-slate-800/90 border border-indigo-500/40 px-2.5 sm:px-3 py-1.5 rounded-xl min-w-[110px] sm:min-w-[160px]">
+          <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-xs text-white" id="header-level">1</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between text-[10px] font-semibold text-slate-300 mb-1">
+              <span>LVL <span id="header-level-text">1</span></span>
+              <span class="text-teal-300"><span id="header-xp">0</span> XP</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
+              <div id="header-xp-bar" class="h-full bg-gradient-to-r from-teal-400 to-indigo-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mastery Ring -->
+        <div class="hidden md:flex items-center gap-2 bg-slate-800/90 border border-teal-500/40 px-3 py-1 rounded-xl" title="Lessons Mastery">
+          <svg class="w-8 h-8 -rotate-90" viewBox="0 0 36 36">
+            <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+              fill="none" stroke="#334155" stroke-width="3.5" />
+            <path id="header-mastery-ring"
+              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+              fill="none" stroke="#2dd4bf" stroke-width="3.5" stroke-dasharray="0, 100" stroke-linecap="round" />
+          </svg>
+          <div class="leading-none">
+            <div id="header-mastery-pct" class="font-bold text-sm text-teal-300">0%</div>
+            <div class="text-[9px] uppercase tracking-wider text-slate-400">Mastery</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="bg-slate-900/95 border-t border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto py-1.5">
+        <button data-nav="dashboard" onclick="switchView('dashboard')" class="nav-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <span>🏠</span> Home
+        </button>
+        <button data-nav="study" onclick="switchView('study')" class="nav-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <span>📘</span> Study Hub
+        </button>
+        <button data-nav="labs" onclick="switchView('labs')" class="nav-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <span>🧪</span> Interactive Labs
+        </button>
+        <button data-nav="quiz" onclick="switchView('quiz')" class="nav-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <span>⚡</span> Quiz Arena
+        </button>
+        <button data-nav="games" onclick="switchView('games')" class="nav-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <span>🎮</span> Games Zone
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== 1. DASHBOARD VIEW ==================== -->
+    <section id="view-dashboard" class="view-section space-y-6">
+      <!-- Welcome Banner -->
+      <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-teal-900 text-white p-6 sm:p-8 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-teal-400/15 blur-2xl pointer-events-none"></div>
+        <div class="absolute -left-10 -bottom-10 w-48 h-48 rounded-full bg-amber-400/10 blur-2xl pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="max-w-2xl">
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-teal-500/20 text-teal-200 border border-teal-400/30 mb-3">
+              ✨ Grade 11 Chemistry • Interactive Lab
+            </span>
+            <h1 class="font-display text-2xl sm:text-4xl font-bold tracking-tight mb-2">
+              Master Covalent Bonding with <span class="text-teal-300">CovalentLab</span>
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+              Study all four chapters of Module 7 effortlessly with bite-sized notes, flippable flashcards, 3D-style VSEPR shapes, a naming flowchart wizard, quizzes, and streak-building mini-games.
+            </p>
+            <div class="flex flex-wrap gap-2.5 mt-5">
+              <button onclick="switchView('labs')" class="px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm transition shadow-md flex items-center gap-2">
+                🧪 Launch Interactive Labs
+              </button>
+              <button onclick="switchView('quiz')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition shadow-md flex items-center gap-2">
+                ⚡ Start Quiz Arena
+              </button>
+              <button onclick="switchView('games')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition shadow-md flex items-center gap-2">
+                🎮 Play Mini-Games
+              </button>
+            </div>
+          </div>
+
+          <!-- Daily Goal Card -->
+          <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 min-w-[240px]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Daily XP Goal</span>
+              <span class="text-amber-300 font-bold text-sm"><span id="dash-daily-xp">0</span> / 150 XP</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800/80 rounded-full overflow-hidden mb-3">
+              <div id="dash-daily-bar" class="h-full bg-gradient-to-r from-amber-400 to-teal-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-center">
+              <div class="bg-slate-900/50 rounded-xl p-2">
+                <div id="dash-completed-count" class="font-display font-bold text-lg text-teal-300">0/4</div>
+                <div class="text-[10px] text-slate-300">Lessons Done</div>
+              </div>
+              <div class="bg-slate-900/50 rounded-xl p-2">
+                <div id="dash-highscore" class="font-display font-bold text-lg text-amber-300">0</div>
+                <div class="text-[10px] text-slate-300">Drill Best</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Lesson Cards -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display text-xl font-bold text-slate-900">Module 7 Chapters</h2>
+          <button onclick="switchView('study')" class="text-sm font-semibold text-indigo-700 hover:text-indigo-500 transition">Open Study Hub →</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="dashboard-lesson-cards">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. STUDY HUB VIEW ==================== -->
+    <section id="view-study" class="view-section hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display text-2xl font-bold text-slate-900">Study Hub</h2>
+          <p class="text-sm text-slate-600">Select a lesson below, read the key notes, flip flashcards (+5 XP), and mark it complete (+50 XP).</p>
+        </div>
+      </div>
+
+      <!-- Lesson Tabs -->
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button onclick="selectLesson(1)" data-lesson-tab="1" class="lesson-tab-btn px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap transition border">Lesson 1: Covalent Bond</button>
+        <button onclick="selectLesson(2)" data-lesson-tab="2" class="lesson-tab-btn px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap transition border">Lesson 2: Naming</button>
+        <button onclick="selectLesson(3)" data-lesson-tab="3" class="lesson-tab-btn px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap transition border">Lesson 3: Structures</button>
+        <button onclick="selectLesson(4)" data-lesson-tab="4" class="lesson-tab-btn px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap transition border">Lesson 4: Shapes</button>
+      </div>
+
+      <!-- Lesson Content Container -->
+      <div id="lesson-content-container" class="space-y-6"></div>
+    </section>
+
+    <!-- ==================== 3. INTERACTIVE LABS VIEW ==================== -->
+    <section id="view-labs" class="view-section hidden space-y-6">
+      <div>
+        <h2 class="font-display text-2xl font-bold text-slate-900">Interactive Chemistry Labs</h2>
+        <p class="text-sm text-slate-600">Hands-on visualizers to make VSEPR shapes, molecular naming, and bond strength click immediately.</p>
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button onclick="selectLab('vsepr')" data-lab-tab="vsepr" class="lab-tab-btn px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap transition border">🔷 VSEPR Shape Explorer</button>
+        <button onclick="selectLab('flowchart')" data-lab-tab="flowchart" class="lab-tab-btn px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap transition border">🗺️ Naming Flowchart Wizard</button>
+        <button onclick="selectLab('bond')" data-lab-tab="bond" class="lab-tab-btn px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap transition border">⚡ Bond Strength Visualizer</button>
+      </div>
+
+      <!-- Lab 1: VSEPR 3D-Style Shape Explorer -->
+      <div id="lab-vsepr" class="lab-panel glass-card rounded-2xl p-6 shadow-sm">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5 space-y-5">
+            <div>
+              <h3 class="font-display text-xl font-bold text-slate-900">VSEPR 3D-Style Shape Explorer</h3>
+              <p class="text-sm text-slate-600 mt-1">Choose the total electron pairs around the central atom (and lone pairs for 4 pairs) to see how repulsion shapes the molecule.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Total Electron Pairs</label>
+              <div class="grid grid-cols-5 gap-2">
+                <button onclick="setVseprPairs(2)" data-vpair="2" class="vpair-btn py-2.5 rounded-xl font-bold text-sm border transition">2</button>
+                <button onclick="setVseprPairs(3)" data-vpair="3" class="vpair-btn py-2.5 rounded-xl font-bold text-sm border transition">3</button>
+                <button onclick="setVseprPairs(4)" data-vpair="4" class="vpair-btn py-2.5 rounded-xl font-bold text-sm border transition">4</button>
+                <button onclick="setVseprPairs(5)" data-vpair="5" class="vpair-btn py-2.5 rounded-xl font-bold text-sm border transition">5</button>
+                <button onclick="setVseprPairs(6)" data-vpair="6" class="vpair-btn py-2.5 rounded-xl font-bold text-sm border transition">6</button>
+              </div>
+            </div>
+            <div id="vsepr-lone-control" class="hidden">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Lone Pairs (Unshared)</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="setVseprLone(0)" data-vlone="0" class="vlone-btn py-2 rounded-xl font-semibold text-sm border transition">0 Lone</button>
+                <button onclick="setVseprLone(1)" data-vlone="1" class="vlone-btn py-2 rounded-xl font-semibold text-sm border transition">1 Lone</button>
+                <button onclick="setVseprLone(2)" data-vlone="2" class="vlone-btn py-2 rounded-xl font-semibold text-sm border transition">2 Lone</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <div>
+                <div class="text-[11px] font-semibold text-slate-500 uppercase">Shape</div>
+                <div id="vsepr-shape" class="font-display font-bold text-indigo-900 text-base">Tetrahedral</div>
+              </div>
+              <div>
+                <div class="text-[11px] font-semibold text-slate-500 uppercase">Bond Angle</div>
+                <div id="vsepr-angle" class="font-display font-bold text-teal-700 text-base">109.5°</div>
+              </div>
+              <div>
+                <div class="text-[11px] font-semibold text-slate-500 uppercase">Hybrid Orbitals</div>
+                <div id="vsepr-hybrid" class="font-display font-bold text-amber-600 text-base">sp³</div>
+              </div>
+              <div>
+                <div class="text-[11px] font-semibold text-slate-500 uppercase">Example</div>
+                <div id="vsepr-example" class="font-display font-bold text-slate-800 text-base">CH₄</div>
+              </div>
+            </div>
+            <p id="vsepr-desc" class="text-sm text-slate-600 leading-relaxed"></p>
+          </div>
+          <div class="lg:col-span-7 flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 to-indigo-950 rounded-2xl p-6 min-h-[340px] relative">
+            <div id="vsepr-svg-container" class="w-full max-w-md h-72 flex items-center justify-center"></div>
+            <div class="flex items-center gap-4 text-xs text-slate-300 mt-2">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-teal-400 inline-block"></span> Terminal atom</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-indigo-400 inline-block"></span> Central atom</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> Lone pair lobe</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lab 2: Interactive Naming Flowchart Wizard -->
+      <div id="lab-flowchart" class="lab-panel hidden glass-card rounded-2xl p-6 shadow-sm">
+        <div class="max-w-3xl mx-auto space-y-6">
+          <div class="text-center">
+            <h3 class="font-display text-xl font-bold text-slate-900">Interactive Naming Flowchart (Figure 12)</h3>
+            <p class="text-sm text-slate-600 mt-1">Answer the questions step by step to find the exact naming rule for any molecular covalent compound.</p>
+          </div>
+          <div id="flowchart-stage" class="bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-8 text-center space-y-5">
+            <!-- Populated by JS -->
+          </div>
+          <div class="flex justify-center">
+            <button onclick="resetFlowchart()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold transition">↺ Start Over</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lab 3: Bond Strength & Length Visualizer -->
+      <div id="lab-bond" class="lab-panel hidden glass-card rounded-2xl p-6 shadow-sm">
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="font-display text-xl font-bold text-slate-900">Bond Strength & Length Visualizer</h3>
+              <p class="text-sm text-slate-600 mt-1">Compare single, double, and triple covalent bonds from Table 1 (F₂, O₂, N₂).</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="setBondLab('F2')" data-bond="F2" class="bond-btn px-4 py-2 rounded-xl font-bold text-sm border transition">F₂ (Single)</button>
+              <button onclick="setBondLab('O2')" data-bond="O2" class="bond-btn px-4 py-2 rounded-xl font-bold text-sm border transition">O₂ (Double)</button>
+              <button onclick="setBondLab('N2')" data-bond="N2" class="bond-btn px-4 py-2 rounded-xl font-bold text-sm border transition">N₂ (Triple)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
+            <div class="bg-slate-900 rounded-2xl p-6 flex flex-col items-center justify-center min-h-[240px]">
+              <div id="bond-svg-container" class="w-full h-40 flex items-center justify-center"></div>
+              <div id="bond-sigma-pi" class="text-sm font-semibold text-teal-300 mt-2"></div>
+            </div>
+            <div class="space-y-5">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <div class="flex justify-between text-sm font-semibold mb-1.5">
+                  <span class="text-slate-700">Bond Length (shorter = stronger)</span>
+                  <span id="bond-length-val" class="text-indigo-700 font-bold">1.43 × 10⁻¹⁰ m</span>
+                </div>
+                <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden">
+                  <div id="bond-length-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: 100%"></div>
+                </div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <div class="flex justify-between text-sm font-semibold mb-1.5">
+                  <span class="text-slate-700">Bond-Dissociation Energy</span>
+                  <span id="bond-energy-val" class="text-amber-600 font-bold">159 kJ/mol</span>
+                </div>
+                <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden">
+                  <div id="bond-energy-bar" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 17%"></div>
+                </div>
+              </div>
+              <div id="bond-insight" class="p-4 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 text-sm leading-relaxed"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. QUIZ ARENA VIEW ==================== -->
+    <section id="view-quiz" class="view-section hidden space-y-6">
+      <div class="glass-card rounded-2xl p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="font-display text-2xl font-bold text-slate-900">Quiz Arena ⚡</h2>
+            <p class="text-sm text-slate-600">Earn +10 XP per right answer plus streak bonuses! Filter by lesson or mix them all.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="quiz-filter" onchange="startQuiz()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="all">All Chapters Mix (22 Qs)</option>
+              <option value="1">Lesson 1: The Covalent Bond</option>
+              <option value="2">Lesson 2: Naming Molecules</option>
+              <option value="3">Lesson 3: Molecular Structures</option>
+              <option value="4">Lesson 4: Molecular Shapes</option>
+            </select>
+            <button onclick="startQuiz()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition">Restart Quiz</button>
+          </div>
+        </div>
+
+        <div id="quiz-body" class="max-w-3xl mx-auto"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. GAMES ZONE VIEW ==================== -->
+    <section id="view-games" class="view-section hidden space-y-6">
+      <div>
+        <h2 class="font-display text-2xl font-bold text-slate-900">Games Zone 🎮</h2>
+        <p class="text-sm text-slate-600">Play fast-paced chemistry games to lock in prefixes, formulas, acids, and VSEPR shapes.</p>
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button onclick="selectGame('match')" data-game-tab="match" class="game-tab-btn px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap transition border">🧩 Chemistry Match</button>
+        <button onclick="selectGame('drill')" data-game-tab="drill" class="game-tab-btn px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap transition border">⏱️ Speed Formula Drill (60s)</button>
+      </div>
+
+      <!-- Game 1: Chemistry Match -->
+      <div id="game-match" class="game-panel glass-card rounded-2xl p-6 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display text-xl font-bold text-slate-900">Chemistry Match</h3>
+            <p class="text-sm text-slate-600">Match each prefix, formula, or compound with its exact meaning.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="px-3 py-1.5 rounded-xl bg-slate-100 text-sm font-bold text-slate-700">Moves: <span id="match-moves">0</span></div>
+            <div class="px-3 py-1.5 rounded-xl bg-slate-100 text-sm font-bold text-teal-700">Time: <span id="match-timer">0s</span></div>
+            <button onclick="initMatchGame()" class="px-4 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-bold transition">New Game</button>
+          </div>
+        </div>
+        <div id="match-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+        <div id="match-win" class="hidden text-center p-6 rounded-2xl bg-teal-50 border border-teal-200">
+          <div class="text-3xl mb-2">🎉</div>
+          <h4 class="font-display font-bold text-xl text-teal-900">All Pairs Matched!</h4>
+          <p class="text-sm text-teal-800 mt-1" id="match-win-text"></p>
+          <button onclick="initMatchGame()" class="mt-4 px-5 py-2 rounded-xl bg-teal-600 text-white font-bold text-sm hover:bg-teal-500 transition">Play Again</button>
+        </div>
+      </div>
+
+      <!-- Game 2: Speed Formula Drill -->
+      <div id="game-drill" class="game-panel hidden glass-card rounded-2xl p-6 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display text-xl font-bold text-slate-900">Speed Formula Drill (60s)</h3>
+            <p class="text-sm text-slate-600">Pick the right name or shape as fast as you can to build a massive streak!</p>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <div class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-sm font-bold">Best: <span id="drill-best">0</span></div>
+            <div class="px-3 py-1.5 rounded-xl bg-indigo-100 text-indigo-800 text-sm font-bold">Score: <span id="drill-score">0</span></div>
+            <div class="px-3 py-1.5 rounded-xl bg-slate-900 text-teal-300 text-sm font-bold">⏱ <span id="drill-time">60</span>s</div>
+          </div>
+        </div>
+
+        <div id="drill-arena" class="max-w-2xl mx-auto text-center bg-slate-50 border border-slate-200 rounded-2xl p-8 space-y-6">
+          <div id="drill-start-state">
+            <div class="text-4xl mb-3">⚡</div>
+            <h4 class="font-display text-xl font-bold text-slate-900 mb-2">Ready for the 60-Second Sprint?</h4>
+            <p class="text-sm text-slate-600 mb-5">Formulas, names, acids, and VSEPR shapes will flash rapidly. Every right answer gives +1 point and builds your streak!</p>
+            <button onclick="startDrill()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-base shadow-md transition">Start 60s Drill</button>
+          </div>
+          <div id="drill-play-state" class="hidden space-y-5">
+            <div class="flex justify-center gap-3 text-xs font-bold uppercase tracking-wider">
+              <span id="drill-cat" class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700">Name It</span>
+              <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-700">🔥 Streak: <span id="drill-streak">0</span></span>
+            </div>
+            <div id="drill-prompt" class="font-display text-4xl sm:text-5xl font-bold text-slate-900 py-3"></div>
+            <div id="drill-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+          <div id="drill-end-state" class="hidden space-y-4">
+            <div class="text-4xl">🏁</div>
+            <h4 class="font-display text-2xl font-bold text-slate-900">Time's Up!</h4>
+            <p id="drill-summary" class="text-slate-600 text-sm"></p>
+            <button onclick="startDrill()" class="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm transition">Play Again</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span><strong>CovalentLab</strong> — Module 7: Covalent Bonding Study Suite (Lessons 1–4)</span>
+      <button onclick="resetProgress()" class="text-rose-600 hover:underline font-medium">Reset Saved Progress</button>
+    </div>
+  </footer>
+
+  <script>
+    // ==================== STATE & PERSISTENCE ====================
+    const STORAGE_KEY = 'covalentlab_state_v1';
+    const defaultState = {
+      xp: 0,
+      dailyXp: 0,
+      lastStudyDate: null,
+      streak: 0,
+      completedLessons: [],
+      drillHighScore: 0,
+      flippedCards: []
+    };
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...defaultState };
+        const parsed = JSON.parse(raw);
+        return { ...defaultState, ...parsed };
+      } catch (e) {
+        return { ...defaultState };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    }
+
+    function touchStreak() {
+      const today = todayKey();
+      if (state.lastStudyDate === today) return;
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yKey = `${yesterday.getFullYear()}-${yesterday.getMonth() + 1}-${yesterday.getDate()}`;
+      if (state.lastStudyDate === yKey) {
+        state.streak += 1;
+      } else if (state.lastStudyDate !== today) {
+        state.streak = Math.max(1, state.streak === 0 ? 1 : 1);
+      }
+      state.dailyXp = 0;
+      state.lastStudyDate = today;
+      saveState();
+      updateHeader();
+    }
+
+    function addXP(amount, reason = '') {
+      touchStreak();
+      state.xp += amount;
+      state.dailyXp += amount;
+      saveState();
+      updateHeader();
+      if (reason) showToast(`+${amount} XP • ${reason}`, 'teal');
+    }
+
+    function getLevel(xp) {
+      return Math.floor(xp / 150) + 1;
+    }
+
+    function updateHeader() {
+      const lvl = getLevel(state.xp);
+      const lvlProgress = ((state.xp % 150) / 150) * 100;
+      const mastery = Math.round((state.completedLessons.length / 4) * 100);
+
+      document.getElementById('header-streak').textContent = state.streak;
+      document.getElementById('header-level').textContent = lvl;
+      document.getElementById('header-level-text').textContent = lvl;
+      document.getElementById('header-xp').textContent = state.xp;
+      document.getElementById('header-xp-bar').style.width = `${lvlProgress}%`;
+      document.getElementById('header-mastery-pct').textContent = `${mastery}%`;
+      document.getElementById('header-mastery-ring').setAttribute('stroke-dasharray', `${mastery}, 100`);
+
+      document.getElementById('dash-daily-xp').textContent = state.dailyXp;
+      document.getElementById('dash-daily-bar').style.width = `${Math.min(100, (state.dailyXp / 150) * 100)}%`;
+      document.getElementById('dash-completed-count').textContent = `${state.completedLessons.length}/4`;
+      document.getElementById('dash-highscore').textContent = state.drillHighScore;
+      document.getElementById('drill-best').textContent = state.drillHighScore;
+    }
+
+    function showToast(msg, color = 'indigo') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        teal: 'bg-teal-600 text-white border-teal-400',
+        amber: 'bg-amber-500 text-slate-950 border-amber-300',
+        indigo: 'bg-indigo-600 text-white border-indigo-400',
+        rose: 'bg-rose-600 text-white border-rose-400'
+      };
+      const el = document.createElement('div');
+      el.className = `toast px-4 py-2.5 rounded-xl border shadow-lg text-sm font-bold ${colors[color] || colors.indigo}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 2800);
+    }
+
+    function resetProgress() {
+      state = { ...defaultState };
+      saveState();
+      updateHeader();
+      renderDashboardCards();
+      selectLesson(currentLesson);
+      showToast('Progress reset.', 'rose');
+    }
+
+    // ==================== CURRICULUM DATA ====================
+    const LESSONS_META = [
+      {
+        id: 1,
+        title: 'Lesson 1: The Covalent Bond',
+        badge: 'Bonding Basics',
+        color: 'from-teal-500 to-cyan-600',
+        summary: 'Why atoms bond, ionic vs. covalent, single/double/triple bonds, sigma vs. pi overlap, bond strength, and energy changes.',
+        topics: ['Noble Gases', 'Diatomic Molecules', 'σ & π Bonds', 'Bond Length']
+      },
+      {
+        id: 2,
+        title: 'Lesson 2: Naming Molecules',
+        badge: 'Nomenclature',
+        color: 'from-indigo-500 to-violet-600',
+        summary: 'Binary molecular prefixes & vowel rules, common vs. scientific names, binary acids, and oxyacids.',
+        topics: ['Prefixes 1–10', 'No mono- rule', 'Binary Acids', 'Oxyacids']
+      },
+      {
+        id: 3,
+        title: 'Lesson 3: Molecular Structures',
+        badge: 'Lewis Structures',
+        color: 'from-amber-500 to-orange-600',
+        summary: '5 molecular models, 6-step Lewis drawing strategy, polyatomic ions, resonance, and octet rule exceptions.',
+        topics: ['6-Step Strategy', 'Polyatomic Ions', 'Resonance', 'Octet Exceptions']
+      },
+      {
+        id: 4,
+        title: 'Lesson 4: Molecular Shapes',
+        badge: 'VSEPR & Hybridization',
+        color: 'from-rose-500 to-pink-600',
+        summary: 'VSEPR model, bond angles, lone-pair squeezing, taste buds connection, hybridization, and predicting 3D shapes.',
+        topics: ['VSEPR Model', '109.5° → 104.5°', 'sp / sp² / sp³', '4-Step Guide']
+      }
+    ];
+
+    const LESSON_FLASHCARDS = {
+      1: [
+        { front: 'Covalent Bond', back: 'Chemical bond formed by sharing one or more pairs of valence electrons.' },
+        { front: 'Molecule', back: 'Formed when two or more atoms bond covalently.' },
+        { front: 'Bonding Pair', back: 'The shared pair of electrons between two bonded atoms.' },
+        { front: 'Lone Pair', back: 'Unbonded (unshared) pair of valence electrons.' },
+        { front: 'Lewis Structure', back: 'Shows the arrangement of bonding and unshared electrons in a molecule.' },
+        { front: 'Sigma Bond (σ)', back: 'Single covalent bond formed by end-to-end orbital overlap.' },
+        { front: 'Pi Bond (π)', back: 'Formed when parallel p orbitals overlap above and below the bond line.' },
+        { front: 'Bond Length', back: 'Distance between two bonded nuclei at maximum attraction.' },
+        { front: 'Bond-Dissociation Energy', back: 'Energy required to break a specific covalent bond (always positive).' },
+        { front: 'Endothermic Reaction', back: 'More energy is needed to break reactant bonds than is released forming product bonds.' },
+        { front: 'Exothermic Reaction', back: 'More energy is released forming product bonds than is needed to break reactant bonds.' },
+      ],
+      2: [
+        { front: 'Binary Molecular Compound', back: 'Composed only of two nonmetal atoms (no metals or ions).' },
+        { front: 'Prefix Rule: First Element', back: 'Never use the prefix mono- on the first element (e.g. CO = carbon monoxide).' },
+        { front: 'Vowel Drop Rule', back: 'Drop a consecutive vowel for smooth pronunciation (monooxide → monoxide, pentaoxide → pentoxide).' },
+        { front: 'Acid (in water)', back: 'A compound that produces hydrogen ions (H⁺) in aqueous solution.' },
+        { front: 'Binary Acid', back: 'Contains hydrogen and one other element (or no oxygen). Named: hydro- + root + -ic acid.' },
+        { front: 'Oxyacid', back: 'Contains hydrogen and an oxyanion (polyatomic ion with oxygen). -ate → -ic, -ite → -ous.' },
+      ],
+      3: [
+        { front: 'Structural Formula', back: 'Uses letter symbols and bonds to show relative positions of atoms.' },
+        { front: 'Central Atom', back: 'Usually the atom with the least attraction for shared electrons (hydrogen is always terminal).' },
+        { front: 'Polyatomic Ion Rule', back: 'Add electrons equal to a negative charge; subtract electrons equal to a positive charge.' },
+        { front: 'Resonance', back: 'Occurs when more than one valid Lewis structure exists; only electron pair positions differ.' },
+        { front: 'Suboctet', back: 'Stable configuration with fewer than 8 electrons around an atom (e.g., BH₃).' },
+        { front: 'Coordinate Covalent Bond', back: 'One atom donates both electrons to be shared (e.g., BH₃ + NH₃).' },
+        { front: 'Expanded Octet', back: 'Central atom has >8 valence electrons using d orbitals (e.g., PCl₅, SF₆, XeF₄).' },
+      ],
+      4: [
+        { front: 'VSEPR Model', back: 'Valence Shell Electron Pair Repulsion: electron pairs repel and spread apart as far as possible.' },
+        { front: 'Bond Angle', back: 'The angle formed by two terminal atoms and the central atom.' },
+        { front: 'Lone Pair Repulsion', back: 'Lone pairs occupy larger orbitals and push bonding pairs closer together.' },
+        { front: 'Hybridization', back: 'Combining atomic orbitals (e.g. s and p) into identical new hybrid orbitals.' },
+        { front: 'sp³ Orbitals', back: 'One s + three p orbitals forming 4 identical orbitals (tetrahedral 109.5° in CH₄).' },
+        { front: 'Taste Connection', back: 'Food molecules must have the correct shape to fit taste receptor nerves (sweet, bitter, salty, sour, MSG).' },
+      ]
+    };
+
+    const LESSON_NOTES_HTML = {
+      1: `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="glass-card rounded-2xl p-5 shadow-sm space-y-2.5">
+            <h3 class="font-display font-bold text-lg text-indigo-900">Why Do Atoms Bond?</h3>
+            <p class="text-sm text-slate-700 leading-relaxed">Atoms bond to reach a <strong>lower potential energy</strong> state and gain the stable full outer shell of <strong>noble gases</strong>.</p>
+            <div class="grid grid-cols-2 gap-2 text-xs mt-2">
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><strong class="text-amber-800 block mb-1">Ionic Bond</strong>Metals + nonmetals <strong>transfer</strong> electrons to form ions.</div>
+              <div class="p-3 rounded-xl bg-teal-50 border border-teal-200"><strong class="text-teal-800 block mb-1">Covalent Bond</strong>Nonmetals <strong>share</strong> valence electrons to form molecules.</div>
+            </div>
+            <p class="text-xs text-slate-600 pt-1"><strong>7 Diatomic Molecules:</strong> H₂, N₂, O₂, F₂, Cl₂, Br₂, I₂</p>
+          </div>
+          <div class="glass-card rounded-2xl p-5 shadow-sm space-y-2.5">
+            <h3 class="font-display font-bold text-lg text-indigo-900">Single, Double & Triple Bonds</h3>
+            <ul class="text-sm text-slate-700 space-y-1.5">
+              <li>• <strong>Single bond</strong> = 1 shared pair = <strong>1 σ bond</strong> (e.g., H₂, F₂, H₂O, NH₃, CH₄)</li>
+              <li>• <strong>Double bond</strong> = 2 shared pairs = <strong>1 σ + 1 π bond</strong> (e.g., O₂, C₂H₄)</li>
+              <li>• <strong>Triple bond</strong> = 3 shared pairs = <strong>1 σ + 2 π bonds</strong> (e.g., N₂)</li>
+            </ul>
+            <div class="p-3 rounded-xl bg-slate-100 text-xs text-slate-700">
+              <strong>Sigma (σ):</strong> end-to-end overlap directly between atoms.<br/>
+              <strong>Pi (π):</strong> parallel p-orbital overlap above and below the bond line.
+            </div>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-5 shadow-sm">
+          <h3 class="font-display font-bold text-lg text-indigo-900 mb-3">Bond Length & Strength (Table 1)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900 text-white">
+                  <th class="p-3 rounded-tl-xl">Molecule</th>
+                  <th class="p-3">Bond Type</th>
+                  <th class="p-3">Bond Length</th>
+                  <th class="p-3 rounded-tr-xl">Bond-Dissociation Energy</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <tr class="bg-white"><td class="p-3 font-bold">F₂</td><td class="p-3">Single</td><td class="p-3">1.43 × 10⁻¹⁰ m</td><td class="p-3">159 kJ/mol</td></tr>
+                <tr class="bg-slate-50"><td class="p-3 font-bold">O₂</td><td class="p-3">Double</td><td class="p-3">1.21 × 10⁻¹⁰ m</td><td class="p-3">498 kJ/mol</td></tr>
+                <tr class="bg-white"><td class="p-3 font-bold">N₂</td><td class="p-3">Triple</td><td class="p-3">1.10 × 10⁻¹⁰ m</td><td class="p-3">945 kJ/mol</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-slate-600 mt-3"><strong>Inverse rule:</strong> Shorter bond length = stronger bond = greater bond-dissociation energy!</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-5 rounded-2xl bg-sky-50 border border-sky-200">
+            <h4 class="font-display font-bold text-sky-900">Endothermic Reaction</h4>
+            <p class="text-sm text-sky-800 mt-1">Greater energy is required to <strong>break</strong> reactant bonds than is released when product bonds form.</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200">
+            <h4 class="font-display font-bold text-amber-900">Exothermic Reaction</h4>
+            <p class="text-sm text-amber-800 mt-1">More energy is <strong>released</strong> forming product bonds than is required to break reactant bonds (e.g. burning charcoal).</p>
+          </div>
+        </div>
+      `,
+      2: `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="glass-card rounded-2xl p-5 shadow-sm">
+            <h3 class="font-display font-bold text-lg text-indigo-900 mb-3">Prefixes (Table 2)</h3>
+            <div class="grid grid-cols-2 gap-2 text-sm">
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span>1</span><strong>mono-</strong></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span>6</span><strong>hexa-</strong></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span>2</span><strong>di-</strong></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span>7</span><strong>hepta-</strong></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span>3</span><strong>tri-</strong></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span>8</span><strong>octa-</strong></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span>4</span><strong>tetra-</strong></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span>9</span><strong>nona-</strong></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span>5</span><strong>penta-</strong></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span>10</span><strong>deca-</strong></div>
+            </div>
+            <ul class="text-xs text-slate-700 mt-3 space-y-1">
+              <li>• 1st element: full name, <strong>never use mono-</strong> (CO = carbon monoxide).</li>
+              <li>• 2nd element: root + <strong>-ide</strong>.</li>
+              <li>• Drop consecutive vowel: <em>monooxide → monoxide</em>, <em>pentaoxide → pentoxide</em>.</li>
+            </ul>
+          </div>
+          <div class="glass-card rounded-2xl p-5 shadow-sm">
+            <h3 class="font-display font-bold text-lg text-indigo-900 mb-3">Common vs. Scientific Names</h3>
+            <table class="w-full text-xs sm:text-sm text-left">
+              <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-1.5">Formula</th><th class="py-1.5">Common</th><th class="py-1.5">Scientific</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr><td class="py-2 font-bold">H₂O</td><td>Water</td><td>Dihydrogen monoxide</td></tr>
+                <tr><td class="py-2 font-bold">NH₃</td><td>Ammonia</td><td>Nitrogen trihydride</td></tr>
+                <tr><td class="py-2 font-bold">N₂H₄</td><td>Hydrazine</td><td>Dinitrogen tetrahydride</td></tr>
+                <tr><td class="py-2 font-bold">HCl</td><td>Muriatic acid</td><td>Hydrochloric acid</td></tr>
+                <tr><td class="py-2 font-bold">N₂O</td><td>Laughing gas</td><td>Dinitrogen monoxide</td></tr>
+                <tr><td class="py-2 font-bold">C₉H₈O₄</td><td>Aspirin</td><td>2-(acetyloxy)benzoic acid</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-5 rounded-2xl bg-teal-50 border border-teal-200 space-y-1.5">
+            <h4 class="font-display font-bold text-teal-900">Binary Acids (No Oxygen)</h4>
+            <p class="text-sm text-teal-800"><strong>hydro- + root + -ic acid</strong></p>
+            <p class="text-xs text-teal-900">Examples: HCl → hydrochloric acid • HBr → hydrobromic acid • HCN → hydrocyanic acid</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-1.5">
+            <h4 class="font-display font-bold text-indigo-900">Oxyacids (Contains Oxygen)</h4>
+            <p class="text-sm text-indigo-800"><strong>-ate → -ic</strong> &nbsp;|&nbsp; <strong>-ite → -ous</strong> (no hydro-!)</p>
+            <p class="text-xs text-indigo-900">HClO₃ (chlorate) → chloric acid • HClO₂ (chlorite) → chlorous acid • HNO₃ → nitric acid • HNO₂ → nitrous acid</p>
+          </div>
+        </div>
+      `,
+      3: `
+        <div class="glass-card rounded-2xl p-5 shadow-sm">
+          <h3 class="font-display font-bold text-lg text-indigo-900 mb-2">5 Molecular Models (e.g., PH₃)</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs text-center">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Molecular Formula</strong><br/>PH₃ (counts only)</div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Structural Formula</strong><br/>Symbols + lines</div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Lewis Structure</strong><br/>Lines + lone pairs</div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Ball-and-Stick</strong><br/>3D colored spheres</div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Space-Filling</strong><br/>True volume overlap</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="glass-card rounded-2xl p-5 shadow-sm space-y-2">
+            <h3 class="font-display font-bold text-lg text-indigo-900">6-Step Lewis Structure Strategy</h3>
+            <ol class="text-sm text-slate-700 space-y-1.5 list-decimal list-inside">
+              <li>Pick the <strong>central atom</strong> (least electronegative; H is always terminal).</li>
+              <li>Count total <strong>valence electrons</strong> (for ions: add for negative charge, subtract for positive).</li>
+              <li>Divide by 2 to get total <strong>electron pairs</strong>.</li>
+              <li>Place single bonds between central and terminal atoms.</li>
+              <li>Place remaining pairs as lone pairs on terminal atoms, then central atom.</li>
+              <li>If central atom lacks an octet, convert lone pairs into <strong>double or triple bonds</strong>.</li>
+            </ol>
+            <p class="text-xs text-slate-500 pt-1">Worked examples: NH₃ (8e⁻, 4 pairs), CO₂ (16e⁻, 2 double bonds), PO₄³⁻ (32e⁻, 16 pairs).</p>
+          </div>
+          <div class="glass-card rounded-2xl p-5 shadow-sm space-y-3">
+            <h3 class="font-display font-bold text-lg text-indigo-900">Resonance & Octet Exceptions</h3>
+            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900">
+              <strong>Resonance:</strong> More than one valid Lewis structure; only electron pair positions differ. Actual bond length is an average. Examples: NO₃⁻, O₃, NO₂⁻, SO₃²⁻, CO₃²⁻.
+            </div>
+            <ul class="text-xs text-slate-700 space-y-1.5">
+              <li>• <strong>Odd valence electrons:</strong> NO₂ (17e⁻), ClO₂, NO</li>
+              <li>• <strong>Suboctet (&lt;8e⁻):</strong> BH₃ (boron shares only 6 electrons)</li>
+              <li>• <strong>Coordinate covalent bond:</strong> One atom donates both electrons (BH₃ + NH₃)</li>
+              <li>• <strong>Expanded octet (&gt;8e⁻):</strong> Period 3+ uses d orbitals (PCl₅, SF₆, XeF₄)</li>
+            </ul>
+          </div>
+        </div>
+      `,
+      4: `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="glass-card rounded-2xl p-5 shadow-sm space-y-2">
+            <h3 class="font-display font-bold text-lg text-indigo-900">VSEPR Model & Lone Pairs</h3>
+            <p class="text-sm text-slate-700"><strong>V</strong>alence <strong>S</strong>hell <strong>E</strong>lectron <strong>P</strong>air <strong>R</strong>epulsion: electron pairs repel like balloons tied together and spread as far apart as possible.</p>
+            <p class="text-sm text-slate-700"><strong>Lone pairs</strong> occupy larger orbitals and squeeze bonding pairs closer together:</p>
+            <div class="flex items-center justify-between text-xs font-bold p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+              <span>CH₄: 109.5° (0 lone)</span> → <span>NH₃: 107.3° (1 lone)</span> → <span>H₂O: 104.5° (2 lone)</span>
+            </div>
+          </div>
+          <div class="glass-card rounded-2xl p-5 shadow-sm space-y-2">
+            <h3 class="font-display font-bold text-lg text-indigo-900">Hybridization & Taste Connection</h3>
+            <p class="text-sm text-slate-700">Atomic orbitals mix into identical hybrid orbitals (<strong>sp, sp², sp³, sp³d, sp³d²</strong>). Only <strong>σ bonds</strong> and lone pairs use hybrid orbitals; <strong>π bonds</strong> use leftover p orbitals.</p>
+            <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-900">
+              <strong>Biology Connection:</strong> Taste buds detect 5 tastes (sweet, bitter, salty, sour, MSG). A food molecule must have the right 3D shape to fit the receptor nerve!
+            </div>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-5 shadow-sm">
+          <h3 class="font-display font-bold text-lg text-indigo-900 mb-3">Shapes Reference Table</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900 text-white">
+                  <th class="p-2.5 rounded-tl-xl">Example</th>
+                  <th class="p-2.5">Total Pairs</th>
+                  <th class="p-2.5">Lone Pairs</th>
+                  <th class="p-2.5">Hybrid</th>
+                  <th class="p-2.5">Shape</th>
+                  <th class="p-2.5 rounded-tr-xl">Angle</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <tr><td class="p-2.5 font-bold">BeCl₂</td><td class="p-2.5">2</td><td class="p-2.5">0</td><td class="p-2.5">sp</td><td class="p-2.5">Linear</td><td class="p-2.5">180°</td></tr>
+                <tr class="bg-slate-50"><td class="p-2.5 font-bold">AlCl₃</td><td class="p-2.5">3</td><td class="p-2.5">0</td><td class="p-2.5">sp²</td><td class="p-2.5">Trigonal planar</td><td class="p-2.5">120°</td></tr>
+                <tr><td class="p-2.5 font-bold">CH₄</td><td class="p-2.5">4</td><td class="p-2.5">0</td><td class="p-2.5">sp³</td><td class="p-2.5">Tetrahedral</td><td class="p-2.5">109.5°</td></tr>
+                <tr class="bg-slate-50"><td class="p-2.5 font-bold">NH₃</td><td class="p-2.5">4</td><td class="p-2.5">1</td><td class="p-2.5">sp³</td><td class="p-2.5">Trigonal pyramidal</td><td class="p-2.5">107.3°</td></tr>
+                <tr><td class="p-2.5 font-bold">H₂O</td><td class="p-2.5">4</td><td class="p-2.5">2</td><td class="p-2.5">sp³</td><td class="p-2.5">Bent</td><td class="p-2.5">104.5°</td></tr>
+                <tr class="bg-slate-50"><td class="p-2.5 font-bold">NbBr₅</td><td class="p-2.5">5</td><td class="p-2.5">0</td><td class="p-2.5">sp³d</td><td class="p-2.5">Trigonal bipyramidal</td><td class="p-2.5">90°, 120°</td></tr>
+                <tr><td class="p-2.5 font-bold">SF₆</td><td class="p-2.5">6</td><td class="p-2.5">0</td><td class="p-2.5">sp³d²</td><td class="p-2.5">Octahedral</td><td class="p-2.5">90°</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-slate-600 mt-3"><strong>4-Step Guide:</strong> 1. Count valence e⁻ ÷ 2 → 2. Draw Lewis structure → 3. Match total & lone pairs → 4. Name shape, angle & hybrid orbitals.</p>
+        </div>
+      `
+    };
+
+    // ==================== NAVIGATION ====================
+    let currentView = 'dashboard';
+    let currentLesson = 1;
+
+    function switchView(view) {
+      currentView = view;
+      document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.nav === view) {
+          btn.className = 'nav-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-1.5 bg-teal-500 text-slate-950 shadow-sm';
+        } else {
+          btn.className = 'nav-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 text-slate-300 hover:bg-slate-800 hover:text-white';
+        }
+      });
+
+      if (view === 'dashboard') renderDashboardCards();
+      if (view === 'study') selectLesson(currentLesson);
+      if (view === 'labs') selectLab(currentLab);
+      if (view === 'quiz' && !quizStarted) startQuiz();
+      if (view === 'games') selectGame(currentGame);
+    }
+
+    // ==================== DASHBOARD ====================
+    function renderDashboardCards() {
+      const container = document.getElementById('dashboard-lesson-cards');
+      container.innerHTML = LESSONS_META.map(lesson => {
+        const done = state.completedLessons.includes(lesson.id);
+        return `
+          <div onclick="currentLesson=${lesson.id}; switchView('study');"
+            class="cursor-pointer group glass-card rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full text-white bg-gradient-to-r ${lesson.color}">${lesson.badge}</span>
+                <span class="text-xs font-bold ${done ? 'text-teal-600' : 'text-slate-400'}">${done ? '✓ Completed' : 'In Progress'}</span>
+              </div>
+              <h3 class="font-display font-bold text-lg text-slate-900 group-hover:text-indigo-700 transition">${lesson.title}</h3>
+              <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">${lesson.summary}</p>
+              <div class="flex flex-wrap gap-1.5 mt-3">
+                ${lesson.topics.map(t => `<span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">${t}</span>`).join('')}
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100">
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-slate-500">Completion</span>
+                <span class="${done ? 'text-teal-600' : 'text-indigo-600'}">${done ? '100%' : '0%'}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r ${lesson.color} transition-all duration-300" style="width: ${done ? '100%' : '0%'}"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== STUDY HUB ====================
+    function selectLesson(num) {
+      currentLesson = num;
+      document.querySelectorAll('.lesson-tab-btn').forEach(btn => {
+        if (Number(btn.dataset.lessonTab) === num) {
+          btn.className = 'lesson-tab-btn px-4 py-2 rounded-xl font-bold text-sm whitespace-nowrap transition border bg-indigo-600 text-white border-indigo-600 shadow-sm';
+        } else {
+          btn.className = 'lesson-tab-btn px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap transition border bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+        }
+      });
+
+      const done = state.completedLessons.includes(num);
+      const cards = LESSON_FLASHCARDS[num];
+      const meta = LESSONS_META[num - 1];
+
+      const html = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-teal-600">${meta.badge}</span>
+            <h3 class="font-display text-xl font-bold text-slate-900">${meta.title}</h3>
+          </div>
+          <button onclick="markLessonComplete(${num})" ${done ? 'disabled' : ''}
+            class="px-5 py-2.5 rounded-xl font-bold text-sm transition shadow-sm ${done ? 'bg-teal-100 text-teal-800 cursor-default' : 'bg-teal-600 hover:bg-teal-500 text-white'}">
+            ${done ? '✓ Lesson Completed' : 'Mark Lesson Complete (+50 XP)'}
+          </button>
+        </div>
+
+        ${LESSON_NOTES_HTML[num]}
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display text-xl font-bold text-slate-900">Interactive Flashcards</h3>
+            <span class="text-xs text-slate-500 font-medium">Click any card to flip (+5 XP first flip)</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${cards.map((c, idx) => `
+              <div class="perspective h-36 cursor-pointer" onclick="flipFlashcard(this, 'L${num}C${idx}')">
+                <div class="flashcard w-full h-full">
+                  <div class="flashcard-inner">
+                    <div class="flashcard-front bg-gradient-to-br from-slate-900 to-indigo-950 text-white p-5 flex flex-col items-center justify-center text-center shadow-md border border-slate-700">
+                      <span class="text-[10px] uppercase tracking-widest text-teal-300 font-semibold mb-1.5">Term</span>
+                      <div class="font-display font-bold text-base sm:text-lg">${c.front}</div>
+                    </div>
+                    <div class="flashcard-back bg-white text-slate-800 p-5 flex flex-col items-center justify-center text-center shadow-md border-2 border-teal-500">
+                      <span class="text-[10px] uppercase tracking-widest text-indigo-600 font-bold mb-1">Definition</span>
+                      <div class="text-xs sm:text-sm font-medium leading-snug">${c.back}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      document.getElementById('lesson-content-container').innerHTML = html;
+    }
+
+    function flipFlashcard(wrapper, key) {
+      const card = wrapper.querySelector('.flashcard');
+      card.classList.toggle('flipped');
+      if (!state.flippedCards.includes(key)) {
+        state.flippedCards.push(key);
+        addXP(5, 'Flashcard mastered');
+      }
+    }
+
+    function markLessonComplete(num) {
+      if (state.completedLessons.includes(num)) return;
+      state.completedLessons.push(num);
+      addXP(50, `Lesson ${num} Completed!`);
+      selectLesson(num);
+      renderDashboardCards();
+    }
+
+    // ==================== INTERACTIVE LABS ====================
+    let currentLab = 'vsepr';
+    let vseprPairs = 4;
+    let vseprLone = 0;
+
+    function selectLab(lab) {
+      currentLab = lab;
+      document.querySelectorAll('.lab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`lab-${lab}`).classList.remove('hidden');
+      document.querySelectorAll('.lab-tab-btn').forEach(btn => {
+        if (btn.dataset.labTab === lab) {
+          btn.className = 'lab-tab-btn px-4 py-2 rounded-xl font-bold text-sm whitespace-nowrap transition border bg-teal-600 text-white border-teal-600 shadow-sm';
+        } else {
+          btn.className = 'lab-tab-btn px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap transition border bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+        }
+      });
+      if (lab === 'vsepr') renderVsepr();
+      if (lab === 'flowchart') resetFlowchart();
+      if (lab === 'bond') setBondLab('F2');
+    }
+
+    // VSEPR Data & SVG
+    const VSEPR_DATA = {
+      '2-0': { shape: 'Linear', angle: '180°', hybrid: 'sp', ex: 'BeCl₂', desc: 'Two bonding pairs spread straight across from each other for maximum separation (180°).' },
+      '3-0': { shape: 'Trigonal planar', angle: '120°', hybrid: 'sp²', ex: 'AlCl₃', desc: 'Three bonding pairs arrange in a flat triangle with 120° between bonds.' },
+      '4-0': { shape: 'Tetrahedral', angle: '109.5°', hybrid: 'sp³', ex: 'CH₄', desc: 'Four bonding pairs spread out equally in 3D space at 109.5°.' },
+      '4-1': { shape: 'Trigonal pyramidal', angle: '107.3°', hybrid: 'sp³', ex: 'NH₃', desc: 'One lone pair takes more space and pushes the three bonding pairs closer to 107.3°.' },
+      '4-2': { shape: 'Bent', angle: '104.5°', hybrid: 'sp³', ex: 'H₂O', desc: 'Two large lone pairs squeeze the two bonding pairs tightly to 104.5°.' },
+      '5-0': { shape: 'Trigonal bipyramidal', angle: '90°, 120°', hybrid: 'sp³d', ex: 'NbBr₅', desc: 'Five bonding pairs form a 3D double pyramid with 90° axial and 120° equatorial angles.' },
+      '6-0': { shape: 'Octahedral', angle: '90°', hybrid: 'sp³d²', ex: 'SF₆', desc: 'Six bonding pairs arrange symmetrically with all bond angles at 90°.' },
+    };
+
+    function setVseprPairs(p) {
+      vseprPairs = p;
+      if (p !== 4) vseprLone = 0;
+      renderVsepr();
+    }
+
+    function setVseprLone(l) {
+      vseprLone = l;
+      renderVsepr();
+    }
+
+    function renderVsepr() {
+      document.querySelectorAll('.vpair-btn').forEach(b => {
+        const active = Number(b.dataset.vpair) === vseprPairs;
+        b.className = `vpair-btn py-2.5 rounded-xl font-bold text-sm border transition ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`;
+      });
+      const loneBox = document.getElementById('vsepr-lone-control');
+      if (vseprPairs === 4) {
+        loneBox.classList.remove('hidden');
+        document.querySelectorAll('.vlone-btn').forEach(b => {
+          const active = Number(b.dataset.vlone) === vseprLone;
+          b.className = `vlone-btn py-2 rounded-xl font-semibold text-sm border transition ${active ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`;
+        });
+      } else {
+        loneBox.classList.add('hidden');
+      }
+
+      const key = `${vseprPairs}-${vseprLone}`;
+      const info = VSEPR_DATA[key];
+      document.getElementById('vsepr-shape').textContent = info.shape;
+      document.getElementById('vsepr-angle').textContent = info.angle;
+      document.getElementById('vsepr-hybrid').textContent = info.hybrid;
+      document.getElementById('vsepr-example').textContent = info.ex;
+      document.getElementById('vsepr-desc').textContent = info.desc;
+
+      // Crisp SVG Molecule
+      const svgMap = {
+        '2-0': `<svg viewBox="0 0 320 200" class="w-full h-full"><line x1="70" y1="100" x2="250" y2="100" stroke="#94a3b8" stroke-width="10" stroke-linecap="round"/><circle cx="70" cy="100" r="24" fill="#2dd4bf"/><circle cx="250" cy="100" r="24" fill="#2dd4bf"/><circle cx="160" cy="100" r="28" fill="#6366f1"/><text x="160" y="55" fill="#fbbf24" font-size="16" font-weight="bold" text-anchor="middle">180°</text></svg>`,
+        '3-0': `<svg viewBox="0 0 320 220" class="w-full h-full"><line x1="160" y1="120" x2="160" y2="40" stroke="#94a3b8" stroke-width="9"/><line x1="160" y1="120" x2="88" y2="168" stroke="#94a3b8" stroke-width="9"/><line x1="160" y1="120" x2="232" y2="168" stroke="#94a3b8" stroke-width="9"/><circle cx="160" cy="40" r="22" fill="#2dd4bf"/><circle cx="88" cy="168" r="22" fill="#2dd4bf"/><circle cx="232" cy="168" r="22" fill="#2dd4bf"/><circle cx="160" cy="120" r="26" fill="#6366f1"/><text x="208" y="96" fill="#fbbf24" font-size="15" font-weight="bold">120°</text></svg>`,
+        '4-0': `<svg viewBox="0 0 320 230" class="w-full h-full"><line x1="160" y1="125" x2="160" y2="40" stroke="#94a3b8" stroke-width="9"/><line x1="160" y1="125" x2="80" y2="165" stroke="#94a3b8" stroke-width="9"/><line x1="160" y1="125" x2="240" y2="165" stroke="#94a3b8" stroke-width="9"/><line x1="160" y1="125" x2="160" y2="195" stroke="#64748b" stroke-width="7"/><circle cx="160" cy="40" r="21" fill="#2dd4bf"/><circle cx="80" cy="165" r="21" fill="#2dd4bf"/><circle cx="240" cy="165" r="21" fill="#2dd4bf"/><circle cx="160" cy="195" r="18" fill="#14b8a6"/><circle cx="160" cy="125" r="26" fill="#6366f1"/><text x="210" y="98" fill="#fbbf24" font-size="15" font-weight="bold">109.5°</text></svg>`,
+        '4-1': `<svg viewBox="0 0 320 230" class="w-full h-full"><ellipse cx="160" cy="58" rx="28" ry="42" fill="#f59e0b" fill-opacity="0.78" stroke="#fcd34d" stroke-width="2"/><line x1="160" y1="125" x2="85" y2="175" stroke="#94a3b8" stroke-width="9"/><line x1="160" y1="125" x2="235" y2="175" stroke="#94a3b8" stroke-width="9"/><line x1="160" y1="125" x2="160" y2="195" stroke="#64748b" stroke-width="7"/><circle cx="85" cy="175" r="21" fill="#2dd4bf"/><circle cx="235" cy="175" r="21" fill="#2dd4bf"/><circle cx="160" cy="195" r="18" fill="#14b8a6"/><circle cx="160" cy="125" r="26" fill="#6366f1"/><text x="235" y="135" fill="#fbbf24" font-size="15" font-weight="bold">107.3°</text></svg>`,
+        '4-2': `<svg viewBox="0 0 320 230" class="w-full h-full"><ellipse cx="118" cy="68" rx="24" ry="40" transform="rotate(-32 118 68)" fill="#f59e0b" fill-opacity="0.78" stroke="#fcd34d" stroke-width="2"/><ellipse cx="202" cy="68" rx="24" ry="40" transform="rotate(32 202 68)" fill="#f59e0b" fill-opacity="0.78" stroke="#fcd34d" stroke-width="2"/><line x1="160" y1="125" x2="90" y2="180" stroke="#94a3b8" stroke-width="10"/><line x1="160" y1="125" x2="230" y2="180" stroke="#94a3b8" stroke-width="10"/><circle cx="90" cy="180" r="22" fill="#2dd4bf"/><circle cx="230" cy="180" r="22" fill="#2dd4bf"/><circle cx="160" cy="125" r="26" fill="#6366f1"/><text x="160" y="205" fill="#fbbf24" font-size="15" font-weight="bold" text-anchor="middle">104.5°</text></svg>`,
+        '5-0': `<svg viewBox="0 0 320 240" class="w-full h-full"><line x1="160" y1="120" x2="160" y2="32" stroke="#94a3b8" stroke-width="8"/><line x1="160" y1="120" x2="160" y2="208" stroke="#94a3b8" stroke-width="8"/><line x1="160" y1="120" x2="248" y2="120" stroke="#94a3b8" stroke-width="8"/><line x1="160" y1="120" x2="92" y2="95" stroke="#64748b" stroke-width="7"/><line x1="160" y1="120" x2="90" y2="152" stroke="#94a3b8" stroke-width="8"/><circle cx="160" cy="32" r="19" fill="#2dd4bf"/><circle cx="160" cy="208" r="19" fill="#2dd4bf"/><circle cx="248" cy="120" r="19" fill="#2dd4bf"/><circle cx="92" cy="95" r="16" fill="#14b8a6"/><circle cx="90" cy="152" r="19" fill="#2dd4bf"/><circle cx="160" cy="120" r="25" fill="#6366f1"/><text x="205" y="78" fill="#fbbf24" font-size="14" font-weight="bold">90° / 120°</text></svg>`,
+        '6-0': `<svg viewBox="0 0 320 240" class="w-full h-full"><line x1="160" y1="120" x2="160" y2="30" stroke="#94a3b8" stroke-width="8"/><line x1="160" y1="120" x2="160" y2="210" stroke="#94a3b8" stroke-width="8"/><line x1="160" y1="120" x2="88" y2="90" stroke="#64748b" stroke-width="7"/><line x1="160" y1="120" x2="232" y2="90" stroke="#64748b" stroke-width="7"/><line x1="160" y1="120" x2="88" y2="150" stroke="#94a3b8" stroke-width="8"/><line x1="160" y1="120" x2="232" y2="150" stroke="#94a3b8" stroke-width="8"/><circle cx="160" cy="30" r="18" fill="#2dd4bf"/><circle cx="160" cy="210" r="18" fill="#2dd4bf"/><circle cx="88" cy="90" r="16" fill="#14b8a6"/><circle cx="232" cy="90" r="16" fill="#14b8a6"/><circle cx="88" cy="150" r="18" fill="#2dd4bf"/><circle cx="232" cy="150" r="18" fill="#2dd4bf"/><circle cx="160" cy="120" r="25" fill="#6366f1"/><text x="206" y="190" fill="#fbbf24" font-size="15" font-weight="bold">90°</text></svg>`
+      };
+      document.getElementById('vsepr-svg-container').innerHTML = svgMap[key];
+    }
+
+    // Flowchart Wizard
+    function resetFlowchart() {
+      document.getElementById('flowchart-stage').innerHTML = `
+        <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold uppercase tracking-wider">Step 1</span>
+        <h4 class="font-display text-xl font-bold text-slate-900">Does the compound form an acidic aqueous solution (produces H⁺)?</h4>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button onclick="flowchartStep('acid')" class="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm transition">YES (It's an Acid)</button>
+          <button onclick="flowchartStep('binary')" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">NO (Molecular Compound)</button>
+        </div>
+      `;
+    }
+
+    function flowchartStep(step) {
+      const stage = document.getElementById('flowchart-stage');
+      if (step === 'acid') {
+        stage.innerHTML = `
+          <span class="inline-block px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-bold uppercase tracking-wider">Step 2 • Acid</span>
+          <h4 class="font-display text-xl font-bold text-slate-900">Is oxygen present in the compound?</h4>
+          <div class="flex flex-wrap justify-center gap-3 pt-2">
+            <button onclick="flowchartStep('oxyacid')" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">YES (Oxyacid)</button>
+            <button onclick="flowchartStep('binaryacid')" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">NO (Binary Acid)</button>
+          </div>
+        `;
+      } else if (step === 'binary') {
+        stage.innerHTML = `
+          <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold uppercase tracking-wider">Result • Binary Molecular Compound</span>
+          <h4 class="font-display text-xl font-bold text-slate-900">Use Prefixes + "-ide"</h4>
+          <p class="text-sm text-slate-700 max-w-xl mx-auto leading-relaxed">Name the 1st element using its full name (use a prefix only if &gt;1 atom — never <em>mono-</em>!). For the 2nd element: prefix + root + <strong>-ide</strong> (drop consecutive vowels).</p>
+          <div class="p-4 rounded-xl bg-white border border-slate-200 inline-block text-sm font-bold text-indigo-900">Example: NO₂ → nitrogen dioxide • P₂O₅ → diphosphorus pentoxide</div>
+        `;
+      } else if (step === 'oxyacid') {
+        stage.innerHTML = `
+          <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold uppercase tracking-wider">Result • Oxyacid</span>
+          <h4 class="font-display text-xl font-bold text-slate-900">Root of Oxyanion + suffix + "acid"</h4>
+          <p class="text-sm text-slate-700 max-w-xl mx-auto leading-relaxed">Never use <em>hydro-</em>. If the oxyanion ends in <strong>-ate</strong>, change it to <strong>-ic</strong>. If it ends in <strong>-ite</strong>, change it to <strong>-ous</strong>.</p>
+          <div class="p-4 rounded-xl bg-white border border-slate-200 inline-block text-sm font-bold text-indigo-900">Example: H₂SO₃ (sulfite) → sulfurous acid • HNO₃ (nitrate) → nitric acid</div>
+        `;
+      } else if (step === 'binaryacid') {
+        stage.innerHTML = `
+          <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider">Result • Binary Acid</span>
+          <h4 class="font-display text-xl font-bold text-slate-900">hydro- + root + -ic acid</h4>
+          <p class="text-sm text-slate-700 max-w-xl mx-auto leading-relaxed">Start with <strong>hydro-</strong>, add the root of the second element (or polyatomic ion with no O) + <strong>-ic</strong>, then the word <strong>acid</strong>.</p>
+          <div class="p-4 rounded-xl bg-white border border-slate-200 inline-block text-sm font-bold text-amber-900">Example: HBr(aq) → hydrobromic acid • HCN(aq) → hydrocyanic acid</div>
+        `;
+      }
+    }
+
+    // Bond Strength Visualizer
+    const BOND_DATA = {
+      F2: { label: 'F', bonds: 1, len: '1.43 × 10⁻¹⁰ m', lenPct: 100, energy: '159 kJ/mol', energyPct: 17, sp: '1 Sigma (σ) bond', insight: 'F₂ has a single covalent bond. It has the longest bond length and the lowest bond-dissociation energy of the three, making it the easiest to break.' },
+      O2: { label: 'O', bonds: 2, len: '1.21 × 10⁻¹⁰ m', lenPct: 84, energy: '498 kJ/mol', energyPct: 53, sp: '1 Sigma (σ) + 1 Pi (π) bond', insight: 'O₂ shares two pairs of electrons. Its double bond is shorter and significantly stronger than F₂’s single bond.' },
+      N2: { label: 'N', bonds: 3, len: '1.10 × 10⁻¹⁰ m', lenPct: 76, energy: '945 kJ/mol', energyPct: 100, sp: '1 Sigma (σ) + 2 Pi (π) bonds', insight: 'N₂ shares three pairs of electrons. Its triple bond is the shortest and strongest (945 kJ/mol), which is why nitrogen gas in air is so hard to break apart!' },
+    };
+
+    function setBondLab(mol) {
+      const d = BOND_DATA[mol];
+      document.querySelectorAll('.bond-btn').forEach(b => {
+        const active = b.dataset.bond === mol;
+        b.className = `bond-btn px-4 py-2 rounded-xl font-bold text-sm border transition ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`;
+      });
+      document.getElementById('bond-length-val').textContent = d.len;
+      document.getElementById('bond-length-bar').style.width = `${d.lenPct}%`;
+      document.getElementById('bond-energy-val').textContent = d.energy;
+      document.getElementById('bond-energy-bar').style.width = `${d.energyPct}%`;
+      document.getElementById('bond-sigma-pi').textContent = d.sp;
+      document.getElementById('bond-insight').textContent = d.insight;
+
+      const x1 = mol === 'F2' ? 70 : mol === 'O2' ? 92 : 108;
+      const x2 = 320 - x1;
+      let lines = '';
+      if (d.bonds === 1) {
+        lines = `<line x1="${x1}" y1="80" x2="${x2}" y2="80" stroke="#2dd4bf" stroke-width="8"/>`;
+      } else if (d.bonds === 2) {
+        lines = `<line x1="${x1}" y1="70" x2="${x2}" y2="70" stroke="#2dd4bf" stroke-width="6"/><line x1="${x1}" y1="90" x2="${x2}" y2="90" stroke="#fbbf24" stroke-width="6"/>`;
+      } else {
+        lines = `<line x1="${x1}" y1="64" x2="${x2}" y2="64" stroke="#fbbf24" stroke-width="5"/><line x1="${x1}" y1="80" x2="${x2}" y2="80" stroke="#2dd4bf" stroke-width="6"/><line x1="${x1}" y1="96" x2="${x2}" y2="96" stroke="#fbbf24" stroke-width="5"/>`;
+      }
+      document.getElementById('bond-svg-container').innerHTML = `
+        <svg viewBox="0 0 320 160" class="w-full h-full">
+          ${lines}
+          <circle cx="${x1}" cy="80" r="32" fill="#6366f1"/>
+          <circle cx="${x2}" cy="80" r="32" fill="#6366f1"/>
+          <text x="${x1}" y="87" text-anchor="middle" fill="#fff" font-weight="bold" font-size="22">${d.label}</text>
+          <text x="${x2}" y="87" text-anchor="middle" fill="#fff" font-weight="bold" font-size="22">${d.label}</text>
+        </svg>
+      `;
+    }
+
+    // ==================== QUIZ ARENA (22 QUESTIONS) ====================
+    const QUIZ_BANK = [
+      { l: 1, q: 'Which elements seldom form compounds because of their stable electron configurations?', opts: ['Metals', 'Noble gases', 'Halogens', 'Nonmetals'], a: 1, exp: 'Noble gases have full outer energy levels and lower potential energy, so they rarely react.' },
+      { l: 1, q: 'How do atoms gain stability in a covalent bond?', opts: ['Transferring electrons', 'Sharing valence electrons', 'Losing protons', 'Splitting nuclei'], a: 1, exp: 'Covalent bonds form when nonmetal atoms share valence electrons to reach lower energy.' },
+      { l: 1, q: 'How many pairs of electrons are shared in a single covalent bond?', opts: ['Zero', 'One', 'Two', 'Three'], a: 1, exp: 'A single covalent bond consists of one shared (bonding) pair of electrons.' },
+      { l: 1, q: 'Single covalent bonds are also called:', opts: ['Pi bonds', 'Sigma bonds', 'Lone pairs', 'Ionic bonds'], a: 1, exp: 'Sigma (σ) bonds form by end-to-end orbital overlap directly between two atoms.' },
+      { l: 1, q: 'A triple covalent bond consists of:', opts: ['3 sigma bonds', '1 sigma and 1 pi bond', '1 sigma and 2 pi bonds', '2 sigma and 1 pi bond'], a: 2, exp: 'Every multiple bond has 1 sigma bond, and a triple bond adds 2 pi bonds.' },
+      { l: 1, q: 'Which molecule has the shortest and strongest bond?', opts: ['F₂ (single)', 'O₂ (double)', 'N₂ (triple)', 'All are equal'], a: 2, exp: 'N₂ has a triple bond (1.10×10⁻¹⁰ m, 945 kJ/mol), the shortest and strongest.' },
+      { l: 1, q: 'An exothermic reaction occurs when:', opts: ['More energy is released forming bonds than needed to break them', 'More energy is needed to break bonds than released', 'No bonds break', 'Temperature drops'], a: 0, exp: 'Exothermic reactions release net energy because product bond formation exceeds reactant bond breaking.' },
+
+      { l: 2, q: 'What is the scientific name of CO?', opts: ['Monocarbon monoxide', 'Carbon monoxide', 'Carbon monooxide', 'Carbon oxide'], a: 1, exp: 'Never use mono- on the first element, and drop the extra vowel in monooxide → monoxide.' },
+      { l: 2, q: 'What is the name of P₂O₅?', opts: ['Phosphorus pentoxide', 'Diphosphorus pentaoxide', 'Diphosphorus pentoxide', 'Diphosphorus oxide'], a: 2, exp: '2 = di-, 5 = penta- (drop "a" before oxide) → diphosphorus pentoxide.' },
+      { l: 2, q: 'What is the common name of N₂O (dinitrogen monoxide)?', opts: ['Ammonia', 'Water', 'Laughing gas', 'Hydrazine'], a: 2, exp: 'N₂O is commonly known as nitrous oxide or laughing gas.' },
+      { l: 2, q: 'What is the name of HCl in aqueous solution?', opts: ['Chloric acid', 'Hydrochloric acid', 'Chlorous acid', 'Muriatic oxide'], a: 1, exp: 'HCl is a binary acid (no oxygen): hydro- + chlor + -ic acid.' },
+      { l: 2, q: 'What is the name of HNO₃ (contains the nitrate ion)?', opts: ['Hydronitric acid', 'Nitrous acid', 'Nitric acid', 'Nitrogen trioxide'], a: 2, exp: 'Oxyacids ending in -ate change to -ic: nitrate → nitric acid.' },
+      { l: 2, q: 'What is the name of HNO₂ (contains the nitrite ion)?', opts: ['Nitric acid', 'Nitrous acid', 'Hydronitrous acid', 'Nitrogen dioxide'], a: 1, exp: 'Oxyacids ending in -ite change to -ous: nitrite → nitrous acid.' },
+
+      { l: 3, q: 'Which atom is usually chosen as the central atom in a Lewis structure?', opts: ['Hydrogen', 'The atom with the least attraction for shared electrons', 'The atom with the most lone pairs', 'Oxygen always'], a: 1, exp: 'The least electronegative element (closer to the left) goes in the center; H is always terminal.' },
+      { l: 3, q: 'How do you adjust the valence electron count for the PO₄³⁻ ion?', opts: ['Subtract 3 electrons', 'Add 3 electrons', 'Multiply by 3', 'Do nothing'], a: 1, exp: 'A negative charge means extra electrons: add 3 to get 32 valence electrons.' },
+      { l: 3, q: 'Resonance structures differ ONLY in the position of:', opts: ['Nuclei', 'Atoms', 'Electron pairs', 'Protons'], a: 2, exp: 'Atom positions stay fixed; only bonding and lone pairs shift.' },
+      { l: 3, q: 'Which molecule has an odd number of valence electrons (17e⁻)?', opts: ['NO₂', 'BH₃', 'PCl₅', 'CH₄'], a: 0, exp: 'NO₂ has 5 + 12 = 17 valence electrons, so it cannot form exact pairs.' },
+      { l: 3, q: 'Which molecule is a classic example of a suboctet (<8 electrons on the central atom)?', opts: ['CO₂', 'BH₃', 'SF₆', 'NH₃'], a: 1, exp: 'Boron in BH₃ shares only 6 valence electrons.' },
+
+      { l: 4, q: 'What does VSEPR stand for?', opts: ['Valence Shell Electron Pair Repulsion', 'Variable Shell Electron Pair Reaction', 'Valence System Energy Pair Rule', 'Valence Shell Energy Pair Repulsion'], a: 0, exp: 'Electron pairs repel each other and spread out as far apart as possible.' },
+      { l: 4, q: 'What is the molecular shape and bond angle of NH₃?', opts: ['Tetrahedral, 109.5°', 'Trigonal pyramidal, 107.3°', 'Bent, 104.5°', 'Trigonal planar, 120°'], a: 1, exp: 'NH₃ has 3 bonding pairs and 1 lone pair, squeezing the angle to 107.3°.' },
+      { l: 4, q: 'What is the bond angle of H₂O (bent shape)?', opts: ['180°', '120°', '109.5°', '104.5°'], a: 3, exp: 'Two lone pairs repel more strongly, squeezing H₂O to 104.5°.' },
+      { l: 4, q: 'What hybrid orbitals form in methane (CH₄)?', opts: ['sp', 'sp²', 'sp³', 'sp³d'], a: 2, exp: '1 s + 3 p orbitals mix to form four identical sp³ hybrid orbitals.' },
+    ];
+
+    let quizList = [];
+    let quizIdx = 0;
+    let quizScore = 0;
+    let quizStreak = 0;
+    let quizStarted = false;
+
+    function startQuiz() {
+      const filter = document.getElementById('quiz-filter').value;
+      quizList = filter === 'all' ? [...QUIZ_BANK] : QUIZ_BANK.filter(q => String(q.l) === filter);
+      quizList.sort(() => Math.random() - 0.5);
+      quizIdx = 0;
+      quizScore = 0;
+      quizStreak = 0;
+      quizStarted = true;
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const box = document.getElementById('quiz-body');
+      if (quizIdx >= quizList.length) {
+        const pct = Math.round((quizScore / quizList.length) * 100);
+        box.innerHTML = `
+          <div class="text-center p-8 rounded-2xl bg-slate-50 border border-slate-200 space-y-4 pop-in">
+            <div class="text-5xl">${pct >= 80 ? '🏆' : '🎯'}</div>
+            <h3 class="font-display text-2xl font-bold text-slate-900">Quiz Complete!</h3>
+            <p class="text-slate-600">You scored <strong class="text-indigo-700">${quizScore} / ${quizList.length}</strong> (${pct}%)</p>
+            <button onclick="startQuiz()" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">Try Again</button>
+          </div>
+        `;
+        return;
+      }
+      const q = quizList[quizIdx];
+      box.innerHTML = `
+        <div class="space-y-4 pop-in">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <span>Question ${quizIdx + 1} of ${quizList.length} • Lesson ${q.l}</span>
+            <span class="text-amber-600">🔥 Streak: ${quizStreak}</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full bg-teal-500 rounded-full transition-all" style="width:${(quizIdx / quizList.length) * 100}%"></div>
+          </div>
+          <h3 class="font-display text-lg sm:text-xl font-bold text-slate-900 pt-1">${q.q}</h3>
+          <div class="grid grid-cols-1 gap-2.5">
+            ${q.opts.map((opt, i) => `
+              <button onclick="answerQuiz(${i})" class="quiz-opt text-left p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 font-medium text-sm sm:text-base transition">${opt}</button>
+            `).join('')}
+          </div>
+          <div id="quiz-feedback" class="hidden"></div>
+        </div>
+      `;
+    }
+
+    function answerQuiz(chosen) {
+      const q = quizList[quizIdx];
+      const buttons = document.querySelectorAll('.quiz-opt');
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i === q.a) b.className = 'quiz-opt text-left p-4 rounded-xl border-2 border-teal-500 bg-teal-50 text-teal-900 font-bold text-sm sm:text-base';
+        else if (i === chosen) b.className = 'quiz-opt text-left p-4 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-900 font-medium text-sm sm:text-base';
+        else b.className = 'quiz-opt text-left p-4 rounded-xl border-2 border-slate-100 bg-slate-50 text-slate-400 text-sm sm:text-base';
+      });
+      const correct = chosen === q.a;
+      if (correct) {
+        quizScore++;
+        quizStreak++;
+        const bonus = Math.min(10, quizStreak * 2);
+        addXP(10 + bonus, `Correct! (+${bonus} streak bonus)`);
+      } else {
+        quizStreak = 0;
+      }
+      const fb = document.getElementById('quiz-feedback');
+      fb.className = `p-4 rounded-xl border mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${correct ? 'bg-teal-50 border-teal-200 text-teal-900' : 'bg-rose-50 border-rose-200 text-rose-900'}`;
+      fb.innerHTML = `
+        <div class="text-sm"><strong>${correct ? 'Spot on!' : 'Not quite!'}</strong> ${q.exp}</div>
+        <button onclick="quizIdx++; renderQuizQuestion();" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold whitespace-nowrap transition">Next →</button>
+      `;
+    }
+
+    // ==================== GAMES ZONE ====================
+    let currentGame = 'match';
+    function selectGame(g) {
+      currentGame = g;
+      document.querySelectorAll('.game-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`game-${g}`).classList.remove('hidden');
+      document.querySelectorAll('.game-tab-btn').forEach(btn => {
+        if (btn.dataset.gameTab === g) {
+          btn.className = 'game-tab-btn px-4 py-2 rounded-xl font-bold text-sm whitespace-nowrap transition border bg-amber-500 text-slate-950 border-amber-500 shadow-sm';
+        } else {
+          btn.className = 'game-tab-btn px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap transition border bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+        }
+      });
+      if (g === 'match' && matchCards.length === 0) initMatchGame();
+    }
+
+    // Game 1: Chemistry Match
+    const MATCH_PAIRS = [
+      ['di-', '2 atoms'],
+      ['penta-', '5 atoms'],
+      ['CH₄', 'Tetrahedral 109.5°'],
+      ['H₂O', 'Bent 104.5°'],
+      ['N₂', 'Triple bond'],
+      ['HNO₃', 'Nitric acid'],
+    ];
+    let matchCards = [];
+    let matchOpen = [];
+    let matchMatched = 0;
+    let matchMoves = 0;
+    let matchSeconds = 0;
+    let matchTimerId = null;
+
+    function initMatchGame() {
+      clearInterval(matchTimerId);
+      matchSeconds = 0;
+      matchMoves = 0;
+      matchMatched = 0;
+      matchOpen = [];
+      document.getElementById('match-moves').textContent = '0';
+      document.getElementById('match-timer').textContent = '0s';
+      document.getElementById('match-win').classList.add('hidden');
+
+      matchCards = [];
+      MATCH_PAIRS.forEach((pair, id) => {
+        matchCards.push({ id, text: pair[0], matched: false });
+        matchCards.push({ id, text: pair[1], matched: false });
+      });
+      matchCards.sort(() => Math.random() - 0.5);
+      renderMatchGrid();
+      matchTimerId = setInterval(() => {
+        matchSeconds++;
+        document.getElementById('match-timer').textContent = `${matchSeconds}s`;
+      }, 1000);
+    }
+
+    function renderMatchGrid() {
+      const grid = document.getElementById('match-grid');
+      grid.innerHTML = matchCards.map((c, idx) => {
+        const isOpen = matchOpen.includes(idx) || c.matched;
+        return `
+          <button onclick="clickMatchCard(${idx})" ${isOpen ? 'disabled' : ''}
+            class="h-24 rounded-2xl p-3 font-display font-bold text-sm sm:text-base transition border-2 flex items-center justify-center text-center shadow-sm
+            ${c.matched ? 'bg-teal-100 border-teal-500 text-teal-900' : isOpen ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-900 border-slate-700 text-teal-400 hover:bg-slate-800'}">
+            ${isOpen ? c.text : '⚗️'}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function clickMatchCard(idx) {
+      if (matchOpen.length === 2 || matchOpen.includes(idx) || matchCards[idx].matched) return;
+      matchOpen.push(idx);
+      renderMatchGrid();
+      if (matchOpen.length === 2) {
+        matchMoves++;
+        document.getElementById('match-moves').textContent = matchMoves;
+        const [a, b] = matchOpen;
+        if (matchCards[a].id === matchCards[b].id) {
+          matchCards[a].matched = true;
+          matchCards[b].matched = true;
+          matchMatched++;
+          matchOpen = [];
+          renderMatchGrid();
+          if (matchMatched === MATCH_PAIRS.length) {
+            clearInterval(matchTimerId);
+            addXP(40, 'Chemistry Match Won!');
+            document.getElementById('match-win-text').textContent = `Finished in ${matchMoves} moves and ${matchSeconds}s! (+40 XP)`;
+            document.getElementById('match-win').classList.remove('hidden');
+          }
+        } else {
+          setTimeout(() => { matchOpen = []; renderMatchGrid(); }, 650);
+        }
+      }
+    }
+
+    // Game 2: Speed Formula Drill
+    const DRILL_BANK = [
+      { cat: 'Name It', p: 'CO₂', a: 'Carbon dioxide', opts: ['Carbon dioxide', 'Monocarbon dioxide', 'Carbon oxide', 'Dicarbon oxide'] },
+      { cat: 'Name It', p: 'N₂O₄', a: 'Dinitrogen tetroxide', opts: ['Dinitrogen tetroxide', 'Nitrogen oxide', 'Dinitrogen tetraoxide', 'Nitrogen tetroxide'] },
+      { cat: 'Shape', p: 'NH₃', a: 'Trigonal pyramidal', opts: ['Trigonal pyramidal', 'Tetrahedral', 'Bent', 'Linear'] },
+      { cat: 'Name It', p: 'H₂S', a: 'Dihydrogen monosulfide', opts: ['Dihydrogen monosulfide', 'Hydrosulfuric oxide', 'Hydrogen sulfide', 'Disulfur hydride'] },
+      { cat: 'Shape', p: 'SF₆', a: 'Octahedral', opts: ['Octahedral', 'Tetrahedral', 'Trigonal bipyramidal', 'Trigonal planar'] },
+      { cat: 'Shape', p: 'BeCl₂', a: 'Linear', opts: ['Linear', 'Bent', 'Trigonal planar', 'Tetrahedral'] },
+      { cat: 'Acid Name', p: 'HClO₃', a: 'Chloric acid', opts: ['Chloric acid', 'Chlorous acid', 'Hydrochloric acid', 'Perchloric acid'] },
+      { cat: 'Acid Name', p: 'HClO₂', a: 'Chlorous acid', opts: ['Chlorous acid', 'Chloric acid', 'Hydrochloric acid', 'Hypochlorous acid'] },
+      { cat: 'Bond Angle', p: 'CH₄', a: '109.5°', opts: ['109.5°', '107.3°', '104.5°', '120°'] },
+      { cat: 'Bond Angle', p: 'H₂O', a: '104.5°', opts: ['104.5°', '107.3°', '109.5°', '180°'] },
+    ];
+    let drillScore = 0, drillStreak = 0, drillTime = 60, drillTimerId = null, drillCurrent = null;
+
+    function startDrill() {
+      clearInterval(drillTimerId);
+      drillScore = 0; drillStreak = 0; drillTime = 60;
+      document.getElementById('drill-score').textContent = '0';
+      document.getElementById('drill-streak').textContent = '0';
+      document.getElementById('drill-time').textContent = '60';
+      document.getElementById('drill-start-state').classList.add('hidden');
+      document.getElementById('drill-end-state').classList.add('hidden');
+      document.getElementById('drill-play-state').classList.remove('hidden');
+      nextDrill();
+      drillTimerId = setInterval(() => {
+        drillTime--;
+        document.getElementById('drill-time').textContent = drillTime;
+        if (drillTime <= 0) endDrill();
+      }, 1000);
+    }
+
+    function nextDrill() {
+      drillCurrent = DRILL_BANK[Math.floor(Math.random() * DRILL_BANK.length)];
+      document.getElementById('drill-cat').textContent = drillCurrent.cat;
+      document.getElementById('drill-prompt').textContent = drillCurrent.p;
+      const shuffled = [...drillCurrent.opts].sort(() => Math.random() - 0.5);
+      document.getElementById('drill-options').innerHTML = shuffled.map(o => `
+        <button onclick="answerDrill('${o.replace(/'/g, "\\'")}')" class="py-3.5 px-4 rounded-xl bg-white border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 font-bold text-slate-800 text-sm sm:text-base transition">${o}</button>
+      `).join('');
+    }
+
+    function answerDrill(choice) {
+      if (choice === drillCurrent.a) {
+        drillScore++;
+        drillStreak++;
+        document.getElementById('drill-score').textContent = drillScore;
+        document.getElementById('drill-streak').textContent = drillStreak;
+      } else {
+        drillStreak = 0;
+        document.getElementById('drill-streak').textContent = '0';
+      }
+      nextDrill();
+    }
+
+    function endDrill() {
+      clearInterval(drillTimerId);
+      document.getElementById('drill-play-state').classList.add('hidden');
+      document.getElementById('drill-end-state').classList.remove('hidden');
+      if (drillScore > state.drillHighScore) {
+        state.drillHighScore = drillScore;
+        saveState();
+        updateHeader();
+      }
+      const xpGain = Math.max(10, drillScore * 3);
+      addXP(xpGain, `Speed Drill Complete!`);
+      document.getElementById('drill-summary').textContent = `You answered ${drillScore} correctly! Best score: ${state.drillHighScore}. (+${xpGain} XP)`;
+    }
+
+    // ==================== INIT ====================
+    updateHeader();
+    switchView('dashboard');
+  </script>
+</body>
+</html>
